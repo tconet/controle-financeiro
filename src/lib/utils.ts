@@ -33,6 +33,49 @@ export function formatCurrency(value: number): string {
   }).format(value)
 }
 
+/**
+ * Converte um valor digitado ou colado (ex.: copiado do extrato do banco) em número.
+ *
+ * Aceita o formato brasileiro "2.258,75" (ponto de milhar + vírgula decimal),
+ * "2258,75" (só vírgula decimal), "2.258" (ponto de milhar sem centavos) e
+ * também "2258.75" (ponto decimal simples), retornando `null` quando o texto
+ * não representa um número válido.
+ */
+export function parseCurrencyInput(raw: string): number | null {
+  if (!raw) return null
+
+  let s = raw.trim().replace(/[^\d.,-]/g, '')
+  if (!s) return null
+
+  const isNegative = s.startsWith('-')
+  s = s.replace(/-/g, '')
+
+  const hasComma = s.includes(',')
+  const hasDot = s.includes('.')
+
+  if (hasComma && hasDot) {
+    // "." = separador de milhar, "," = separador decimal
+    s = s.replace(/\./g, '').replace(',', '.')
+  } else if (hasComma && !hasDot) {
+    // "," = separador decimal
+    s = s.replace(',', '.')
+  } else if (hasDot && !hasComma) {
+    const parts = s.split('.')
+    if (parts.length > 2) {
+      // vários pontos: só podem ser separadores de milhar
+      s = parts.join('')
+    } else if (parts[1]?.length === 3) {
+      // um único ponto seguido de 3 dígitos: separador de milhar (ex.: "2.258")
+      s = parts.join('')
+    }
+    // caso contrário, mantém o ponto como separador decimal (ex.: "12.5")
+  }
+
+  const num = parseFloat(s)
+  if (isNaN(num)) return null
+  return isNegative ? -num : num
+}
+
 export function formatDate(dateStr: string): string {
   const [year, month, day] = dateStr.split('-')
   return `${day}/${month}/${year}`

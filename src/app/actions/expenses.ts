@@ -70,7 +70,28 @@ export async function getAllExpenses(filters?: {
   return data ?? []
 }
 
+/**
+ * Garante que os campos obrigatórios de um lançamento foram preenchidos
+ * (categoria, despesa/fornecedor, valor e data de vencimento). A descrição
+ * continua opcional. Validado no servidor para não depender só do formulário.
+ */
+function assertRequiredExpenseFields(input: {
+  category_id?: string | null
+  expense_name_id?: string | null
+  amount?: number
+  due_date?: string
+}) {
+  if (!input.category_id) throw new Error('Categoria é obrigatória.')
+  if (!input.expense_name_id) throw new Error('Despesa/Fornecedor é obrigatória.')
+  if (input.amount === undefined || input.amount === null || isNaN(input.amount) || input.amount <= 0) {
+    throw new Error('Informe um valor válido.')
+  }
+  if (!input.due_date) throw new Error('Data de vencimento é obrigatória.')
+}
+
 export async function createExpense(input: CreateExpenseInput): Promise<Expense> {
+  assertRequiredExpenseFields(input)
+
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Não autenticado')
@@ -95,6 +116,8 @@ export async function createExpense(input: CreateExpenseInput): Promise<Expense>
 }
 
 export async function updateExpense(id: string, input: Partial<CreateExpenseInput> & { paid_date?: string | null }): Promise<void> {
+  assertRequiredExpenseFields(input)
+
   const supabase = await createClient()
   const { error } = await supabase
     .from('expenses')

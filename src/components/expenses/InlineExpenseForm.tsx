@@ -5,7 +5,7 @@ import { Category, ExpenseName, Shortcut, ExpenseStatus, Expense } from '@/lib/t
 import { createExpense, updateExpense } from '@/app/actions/expenses'
 import { createClient } from '@/lib/supabase/client'
 import { Loader2, CheckCircle2, X } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { cn, parseCurrencyInput } from '@/lib/utils'
 
 interface InlineExpenseFormProps {
   shortcuts?: Shortcut[]
@@ -113,17 +113,30 @@ export function InlineExpenseForm({
     e.preventDefault()
     setError('')
 
-    if (!amount || isNaN(Number(amount)) || Number(amount) <= 0) {
+    if (!categoryId) {
+      setError('Selecione uma categoria.')
+      return
+    }
+    if (!expenseNameId) {
+      setError('Selecione uma despesa/fornecedor.')
+      return
+    }
+    const parsedAmount = parseCurrencyInput(amount)
+    if (parsedAmount === null || parsedAmount <= 0) {
       setError('Informe um valor válido.')
+      return
+    }
+    if (!dueDate) {
+      setError('Informe a data de vencimento.')
       return
     }
 
     startTransition(async () => {
       try {
         const payload = {
-          category_id: categoryId || null,
-          expense_name_id: expenseNameId || null,
-          amount: Number(amount),
+          category_id: categoryId,
+          expense_name_id: expenseNameId,
+          amount: parsedAmount,
           due_date: dueDate,
           description: description || null,
           status,
@@ -196,10 +209,11 @@ export function InlineExpenseForm({
 
         {/* Categoria */}
         <div>
-          <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Categoria</label>
+          <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Categoria *</label>
           <select
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
+            required
             className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="">Selecionar...</option>
@@ -209,10 +223,11 @@ export function InlineExpenseForm({
 
         {/* Despesa */}
         <div>
-          <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Despesa / Fornecedor</label>
+          <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Despesa / Fornecedor *</label>
           <select
             value={expenseNameId}
             onChange={(e) => setExpenseNameId(e.target.value)}
+            required
             className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="">Selecionar...</option>
@@ -224,12 +239,11 @@ export function InlineExpenseForm({
         <div>
           <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">Valor (R$) *</label>
           <input
-            type="number"
-            step="0.01"
-            min="0"
+            type="text"
+            inputMode="decimal"
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="0,00"
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d.,-]/g, ''))}
+            placeholder="R$ 0,00"
             className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
             required
           />
