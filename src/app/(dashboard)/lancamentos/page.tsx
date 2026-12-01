@@ -6,6 +6,7 @@ import { Expense, Category, ExpenseName, Shortcut, ExpenseStatus } from '@/lib/t
 import { createClient } from '@/lib/supabase/client'
 import { deleteExpense, updateExpenseStatus } from '@/app/actions/expenses'
 import { InlineExpenseForm } from '@/components/expenses/InlineExpenseForm'
+import { BatchImageExpenseModal } from '@/components/expenses/BatchImageExpenseModal'
 import { PeriodFilter } from '@/components/dashboard/PeriodFilter'
 import { formatCurrency, formatDate, STATUS_COLORS, STATUS_LABELS } from '@/lib/utils'
 import { cn } from '@/lib/utils'
@@ -39,6 +40,7 @@ export default function LancamentosPage() {
   const [initialShortcut, setInitialShortcut] = useState<Shortcut | null>(null)
   const [editExpense, setEditExpense] = useState<Expense | null>(null)
   const [loading, setLoading] = useState(true)
+  const [batchOpen, setBatchOpen] = useState(false)
 
   // Quando muda o mês/ano, limpar filtro de data
   function handlePeriodChange(m: number, y: number) {
@@ -115,6 +117,19 @@ export default function LancamentosPage() {
   })
 
   const total = filtered.reduce((s, e) => s + Number(e.amount), 0)
+
+  // Após gravar um lote: mostrar o período/data dos lançamentos criados
+  function handleBatchSuccess(dueDate: string) {
+    const [y, m] = dueDate.split('-').map(Number)
+    if (y !== year || m !== month) {
+      setMonth(m)
+      setYear(y)
+    } else {
+      loadData()
+    }
+    setDateFrom(dueDate)
+    setDateTo(dueDate)
+  }
 
   async function handleDelete(id: string) {
     if (!confirm('Excluir este lançamento?')) return
@@ -337,9 +352,17 @@ export default function LancamentosPage() {
             onInitialShortcutApplied={() => setInitialShortcut(null)}
             onSuccess={loadData}
             onCancelEdit={() => setEditExpense(null)}
+            onOpenBatch={() => setBatchOpen(true)}
           />
         </div>
       </div>
+
+      <BatchImageExpenseModal
+        open={batchOpen}
+        shortcuts={shortcuts}
+        onClose={() => setBatchOpen(false)}
+        onSuccess={handleBatchSuccess}
+      />
     </div>
   )
 }

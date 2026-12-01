@@ -4,7 +4,7 @@ import { useState, useEffect, useTransition } from 'react'
 import { Category, ExpenseName, Shortcut, ExpenseStatus, Expense } from '@/lib/types'
 import { createExpense, updateExpense } from '@/app/actions/expenses'
 import { createClient } from '@/lib/supabase/client'
-import { Loader2, CheckCircle2, X } from 'lucide-react'
+import { Loader2, CheckCircle2, X, Image as ImageIcon } from 'lucide-react'
 import { cn, parseCurrencyInput } from '@/lib/utils'
 
 interface InlineExpenseFormProps {
@@ -15,6 +15,8 @@ interface InlineExpenseFormProps {
   onInitialShortcutApplied?: () => void
   onSuccess: () => void
   onCancelEdit?: () => void
+  /** Abre o lançamento em lote a partir de imagem */
+  onOpenBatch?: () => void
 }
 
 const EMPTY = {
@@ -35,6 +37,7 @@ export function InlineExpenseForm({
   onInitialShortcutApplied,
   onSuccess,
   onCancelEdit,
+  onOpenBatch,
 }: InlineExpenseFormProps) {
   const [isPending, startTransition] = useTransition()
   const [categories, setCategories] = useState<Category[]>([])
@@ -188,6 +191,26 @@ export function InlineExpenseForm({
       </div>
 
       <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-3.5 overflow-y-auto">
+        {/* Modo: individual ou em lote por imagem */}
+        {!isEditing && onOpenBatch && (
+          <div className="flex bg-gray-100 dark:bg-gray-800 rounded-xl p-0.5 gap-0.5">
+            <button
+              type="button"
+              className="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white shadow-sm"
+            >
+              Individual
+            </button>
+            <button
+              type="button"
+              onClick={onOpenBatch}
+              className="flex-1 py-1.5 text-xs font-semibold rounded-lg text-blue-600 dark:text-blue-400 hover:bg-white/60 dark:hover:bg-gray-900/60 flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <ImageIcon size={13} />
+              Lote por imagem
+            </button>
+          </div>
+        )}
+
         {/* Atalhos */}
         {!isEditing && shortcuts.length > 0 && (
           <div>

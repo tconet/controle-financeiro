@@ -115,6 +115,49 @@ export async function createExpense(input: CreateExpenseInput): Promise<Expense>
   return data
 }
 
+export interface CreateExpensesBatchResult {
+  ok: boolean
+  error?: string
+  count?: number
+}
+
+/**
+ * Cria vários lançamentos de uma vez (ex.: lançamento em lote a partir de imagem).
+ * Valida todos antes de gravar; se algum for inválido, nada é gravado.
+ */
+export async function createExpensesBatch(inputs: CreateExpenseInput[]): Promise<CreateExpensesBatchResult> {
+  if (!inputs.length) return { ok: false, error: 'Nenhum lançamento para gravar.' }
+  if (inputs.length > 200) return { ok: false, error: 'Máximo de 200 lançamentos por lote.' }
+
+  try {
+    inputs.forEach((input, i) => {
+      try {
+        assertRequiredExpenseFields(input)
+      } catch (err) {
+        throw new Error(`Linha ${i + 1}: ${err instanceof Error ? err.message : 'inválida'}`)
+      }
+    })
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Dados inválidos.' }
+  }
+
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { ok: false, error: 'Não autenticado' }
+
+  const { error } = await supabase.from('expenses').insert(
+    inputs.map((input) => ({
+      ...input,
+      user_id: user.id,
+      status: input.status ?? 'agendado',
+    }))
+  )
+
+  if (error) return { ok: false, error: error.message }
+  revalidatePath('/')
+  return { ok: true, count: inputs.length }
+}
+
 export async function updateExpense(id: string, input: Partial<CreateExpenseInput> & { paid_date?: string | null }): Promise<void> {
   assertRequiredExpenseFields(input)
 

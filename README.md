@@ -57,6 +57,15 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=sua-anon-key
 
 Onde encontrar esses valores: **Supabase → Project Settings → API**
 
+### Lançamento em lote por imagem
+
+A opção **Lote por imagem** na tela de Lançamentos lê uma foto da lista em tabela
+(colunas **NOME | VALOR | ASSINATURA**) com [Tesseract.js](https://github.com/naptha/tesseract.js),
+gratuito e direto no navegador: a imagem não é enviada para nenhum servidor.
+Na primeira leitura o navegador baixa o dicionário de português (~10 MB), que fica em cache.
+
+A interpretação da tabela fica em `src/lib/ocr/parseNameValueList.ts`.
+
 ---
 
 ## 4. Instalar dependências e rodar localmente
